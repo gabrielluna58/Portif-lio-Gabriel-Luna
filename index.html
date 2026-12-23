@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Demonstração local de controle de estoque e financeiro com SQLite.">
+<meta name="robots" content="noindex,nofollow">
+<title>Fluxo Local | Gestão simples</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark">F</span><span>fluxo<span class="brand-dot">.</span></span></a><div class="topbar-right"><span class="local-badge"><i></i> Banco local</span><a href="../index.html#projetos">Voltar ao portfólio</a></div></header>
+<main class="app-shell">
+<section class="app-hero"><div><p class="eyebrow">GESTÃO ESSENCIAL · SEM COMPLEXIDADE</p><h1>Estoque e caixa,<br><span>no mesmo fluxo.</span></h1><p class="hero-copy">Registre entradas e retiradas, acompanhe o saldo e veja receitas e despesas do mês. Uma demonstração enxuta para rotinas que não precisam de um ERP.</p><div class="hero-tags"><span>SQLite + SQL</span><span>Estoque</span><span>Financeiro básico</span></div></div><div class="hero-side"><span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span><div class="hero-stat"><small>SALDO DO MÊS</small><strong id="hero-balance">R$ 0,00</strong><span>Receitas menos despesas</span></div></div></section>
+<div id="server-help" class="notice notice-info" hidden>Para usar o banco SQLite, inicie <strong>iniciar_demo.bat</strong> na pasta <strong>gestao_local</strong> e abra <strong>http://127.0.0.1:8765/gestao_local/</strong>. Esta página aberta diretamente como arquivo não consegue acessar o servidor local.</div>
+<div class="notice notice-info" role="note"><strong>Privacidade da demonstração:</strong> os dados informados são gravados apenas no SQLite deste computador. Use somente exemplos fictícios — não inclua dados pessoais, de clientes ou financeiros reais. Consulte o <a href="../privacidade.html">aviso de privacidade</a> e os <a href="../termos.html">termos de uso</a>.</div>
+<div id="app-error" class="notice notice-error" role="alert" hidden></div>
+<div id="app-status" class="connection-status" role="status" aria-live="polite">Conectando ao banco local…</div>
+<section class="metrics" aria-label="Resumo do negócio">
+<article class="metric-card"><span>Produtos cadastrados</span><strong id="metric-products">—</strong><small>Itens diferentes no catálogo</small></article>
+<article class="metric-card"><span>Unidades em estoque</span><strong id="metric-units">—</strong><small><span id="metric-low-stock">—</span> produtos no limite</small></article>
+<article class="metric-card"><span>Receitas no mês</span><strong id="metric-income">—</strong><small>Registros de entrada financeira</small></article>
+<article class="metric-card metric-highlight"><span>Saldo do mês</span><strong id="metric-balance">—</strong><small>Receitas menos despesas</small></article>
+</section>
+<section class="workspace-grid">
+<article class="panel">
+<div class="panel-heading"><div><p class="eyebrow">CADASTRO</p><h2>Novo produto</h2></div><span class="panel-icon" aria-hidden="true">＋</span></div>
+<form id="product-form" class="form-grid">
+<label>Código / SKU<input name="sku" maxlength="40" placeholder="Ex.: CABO-USB-01" required></label>
+<label>Nome do produto<input name="name" maxlength="100" placeholder="Ex.: Cabo USB-C" required></label>
+<label>Saldo inicial<input name="opening_quantity" type="number" min="0" max="100000" value="0" required></label>
+<label>Alerta abaixo de<input name="minimum_quantity" type="number" min="0" max="100000" value="3" required></label>
+<label class="full-field">Custo unitário (R$)<input name="unit_cost" type="number" min="0" max="9999999.99" step="0.01" value="0.00" required></label>
+<button class="button button-primary full-field" type="submit">Cadastrar produto</button>
+</form><p class="form-message" id="product-message" aria-live="polite"></p>
+</article>
+<article class="panel">
+<div class="panel-heading"><div><p class="eyebrow">MOVIMENTAÇÃO</p><h2>Entrada ou retirada</h2></div><span class="panel-icon" aria-hidden="true">↕</span></div>
+<form id="movement-form" class="form-grid">
+<label class="full-field">Produto<select name="product_id" required><option value="">Carregando produtos…</option></select></label>
+<label>Tipo<select name="kind" required><option value="saida">Retirada</option><option value="entrada">Entrada</option></select></label>
+<label>Quantidade<input name="quantity" type="number" min="1" max="100000" value="1" required></label>
+<label class="full-field">Observação<input name="note" maxlength="200" placeholder="Ex.: venda, reposição ou uso interno"></label>
+<button class="button button-primary full-field" type="submit">Registrar movimentação</button>
+</form><p class="form-message" id="movement-message" aria-live="polite"></p>
+</article>
+</section>
+<section class="panel inventory-panel">
+<div class="panel-heading"><div><p class="eyebrow">OPERAÇÃO</p><h2>Estoque atual</h2></div><span class="table-note">Saídas não deixam o saldo ficar negativo.</span></div>
+<div class="table-scroll"><table><thead><tr><th>Produto</th><th>Código</th><th>Quantidade</th><th>Custo unitário</th><th>Ações rápidas</th></tr></thead><tbody id="products-body"><tr><td colspan="5" class="empty-state">Carregando estoque…</td></tr></tbody></table></div>
+</section>
+<section class="workspace-grid lower-grid">
+<article class="panel">
+<div class="panel-heading"><div><p class="eyebrow">CAIXA SIMPLES</p><h2>Lançamento financeiro</h2></div><span class="panel-icon" aria-hidden="true">＄</span></div>
+<form id="finance-form" class="form-grid">
+<label>Tipo<select name="kind" required><option value="receita">Receita</option><option value="despesa">Despesa</option></select></label>
+<label>Categoria<input name="category" maxlength="50" placeholder="Ex.: Vendas" required></label>
+<label class="full-field">Descrição<input name="description" maxlength="120" placeholder="Ex.: venda do dia ou compra de material" required></label>
+<label>Valor (R$)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+<label>Data<input name="entry_date" type="date" required></label>
+<button class="button button-primary full-field" type="submit">Salvar lançamento</button>
+</form><p class="form-message" id="finance-message" aria-live="polite"></p>
+</article>
+<article class="panel">
+<div class="panel-heading"><div><p class="eyebrow">VISÃO DO MÊS</p><h2>Últimos lançamentos</h2></div><span class="panel-icon" aria-hidden="true">↗</span></div>
+<div class="ledger-summary"><div><small>Receitas</small><strong id="ledger-income">—</strong></div><div><small>Despesas</small><strong id="ledger-expense">—</strong></div></div>
+<div id="entries-list" class="entries-list"><p class="empty-state">Carregando lançamentos…</p></div>
+</article>
+</section>
+<section class="panel history-panel">
+<div class="panel-heading"><div><p class="eyebrow">AUDITORIA SIMPLES</p><h2>Movimentações recentes</h2></div><span class="table-note">Entradas e retiradas registradas no SQLite.</span></div>
+<div id="movement-history" class="history-list"><p class="empty-state">Carregando movimentações…</p></div>
+</section>
+<footer class="app-footer"><span>Fluxo Local · demonstração com dados de exemplo</span><span>Neste protótipo, o banco é SQLite local; não use dados reais ou sensíveis. <a href="../privacidade.html">Privacidade</a> · <a href="../termos.html">Termos</a></span></footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
